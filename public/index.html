@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Closer AI — Painel de Vendas WhatsApp</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #09090b; color: #fafafa; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #09090b; }
+    ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navbar -->
+  <header class="border-b border-zinc-800 bg-zinc-950/90 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-emerald-500 text-zinc-950 flex items-center justify-center font-bold">
+          <i data-lucide="bot" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-sm font-semibold tracking-tight text-white">CLOSER AI <span class="text-zinc-500 font-normal">| WhatsApp Engine</span></h1>
+          <p class="text-xs text-zinc-400">Agente Autônomo de Conversão & Objeções</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <a href="/operacao.html" class="text-xs text-emerald-300 hover:underline">Operação comercial</a>
+        <button id="toggleBotBtn" onclick="toggleBotStatus()" class="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 transition">
+          <span id="statusDot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="statusText">Agente Ativo</span>
+        </button>
+
+        <button onclick="saveAllConfig()" class="flex items-center gap-2 px-4 py-2 rounded-lg bg-white text-zinc-950 hover:bg-zinc-200 text-xs font-semibold transition">
+          <i data-lucide="save" class="w-4 h-4"></i>
+          Salvar Alterações
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- Sidebar Navigation -->
+    <aside class="lg:col-span-3 space-y-1">
+      <button onclick="switchTab('negocio')" id="tab-negocio" class="tab-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium bg-zinc-900 text-white border border-zinc-800">
+        <i data-lucide="briefcase" class="w-4 h-4 text-emerald-400"></i>
+        Identidade & Negócio
+      </button>
+      <button onclick="switchTab('pix')" id="tab-pix" class="tab-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-zinc-400 hover:text-white hover:bg-zinc-900/50 border border-transparent">
+        <i data-lucide="qr-code" class="w-4 h-4 text-zinc-400"></i>
+        Oferta & Gatilhos de Pix
+      </button>
+      <button onclick="switchTab('objecoes')" id="tab-objecoes" class="tab-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-zinc-400 hover:text-white hover:bg-zinc-900/50 border border-transparent">
+        <i data-lucide="shield-check" class="w-4 h-4 text-zinc-400"></i>
+        Cérebro & Objeções
+      </button>
+      <button onclick="switchTab('comportamento')" id="tab-comportamento" class="tab-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-zinc-400 hover:text-white hover:bg-zinc-900/50 border border-transparent">
+        <i data-lucide="sliders" class="w-4 h-4 text-zinc-400"></i>
+        Humanização & Baileys
+      </button>
+      <button onclick="switchTab('simulador')" id="tab-simulador" class="tab-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-zinc-400 hover:text-white hover:bg-zinc-900/50 border border-transparent">
+        <i data-lucide="message-square" class="w-4 h-4 text-zinc-400"></i>
+        Simulador de Venda
+      </button>
+
+      <!-- WhatsApp Connection Box -->
+      <div class="mt-6 p-4 rounded-xl bg-zinc-900/60 border border-zinc-800 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-zinc-300">WhatsApp (Baileys)</span>
+          <span id="waBadge" class="text-[11px] px-2 py-0.5 rounded bg-zinc-800 text-zinc-400">Verificando...</span>
+        </div>
+
+        <div id="qrContainer" class="hidden flex flex-col items-center justify-center p-3 bg-white rounded-lg">
+          <div id="qrcode"></div>
+          <span class="text-[11px] text-zinc-900 font-medium mt-2">Escaneie no WhatsApp</span>
+        </div>
+
+        <p id="waHint" class="text-[11px] text-zinc-500">Conectando ao servidor Node.js...</p>
+
+        <button id="logoutBtn" onclick="logoutWhatsApp()" class="hidden w-full py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-xs font-medium text-red-400 transition">
+          Desconectar Número
+        </button>
+
+        <button onclick="exportConfigJSON()" class="w-full py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-200 flex items-center justify-center gap-2 transition">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          Exportar config.json
+        </button>
+      </div>
+    </aside>
+
+    <!-- Content Area -->
+    <main class="lg:col-span-9">
+
+      <!-- TAB 1: IDENTIDADE & NEGÓCIO -->
+      <section id="panel-negocio" class="tab-panel space-y-5">
+        <div class="p-6 rounded-xl bg-zinc-900/50 border border-zinc-800 space-y-5">
+          <div>
+            <h2 class="text-base font-semibold text-white">Identidade do Vendedor & Contexto Local</h2>
+            <p class="text-xs text-zinc-400 mt-0.5">Define quem a IA incorpora na conversa e os dados reais da sua operação.</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-medium text-zinc-300 mb-1.5">Seu Nome (Persona)</label>
+              <input id="sellerName" type="text" value="João Soares" class="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-zinc-300 mb-1.5">Nome do Produto / Projeto</label>
+              <input id="businessName" type="text" value="Mentoria IA na Prática (@soares.vende)" class="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-zinc-300 mb-1.5">Localização Base & Abrangência</label>
+              <input id="location" type="text" value="São José dos Pinhais - PR (Atendimento Online para todo o Brasil via Google Meet)" class="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-zinc-300 mb-1.5">Horário de Atendimento Humano</label>
+              <input id="businessHours" type="text" value="Segunda a Sábado, das 08h às 21h" class="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-emerald-500" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-zinc-300 mb-1.5">Tom de Voz & Vocabulário (Como você fala no WhatsApp)</label>
+            <textarea id="toneOfVoice" rows="3" class="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-emerald-500">Direto, parceiro, confiante e zero corporativo. Usa expressões naturais como "Fala, tudo certo?", "Show", "Bora pra cima", "Na prática". Nunca usa "Prezado", "Agradeço o contato" ou emojis exagerados. Faz uma pergunta por vez para conduzir o lead.</textarea>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-zinc-300 mb-1.5">Detalhes da Oferta & Autoridade (O que a IA usa para convencer)</label>
+            <textarea id="productDetails" rows="4" class="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-emerald-500">Mentoria individual de 1 hora ao vivo no Google Meet onde abro a tela e ensino do zero a criar sites e sistemas personalizados para comércios locais usando IA, mesmo sem saber programar. Entrego: 1) Ferramentas e prompts exatos de criação; 2) Como precificar entre R$ 500 e R$ 1.000+; 3) Roteiro de prospecção e fechamento no WhatsApp. Eu mesmo fecho contratos de R$ 750+ aplicando exatamente isso no dia a dia.</textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: OFERTA & GATILHOS DE PIX -->
+      <section id="panel-pix" class="tab-panel hidden space-y-5">
+        <div class="p-6 rounded-xl bg-zinc-900/50 border border-zinc-800 space-y-5">
+          <div>
+            <h2 class="text-base font-semibold text-white">Preços e pagamento via Pix</h2>
+            <p class="text-xs text-zinc-400 mt-0.5">Cadastre os valores e os dados de pagamento do comércio.</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-medium text-zinc-300 mb-1.5">Preço Ancorado (Cheio)</label>
+              <input id="anchorPrice" type="text" value="R$ 497,00" class="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-zinc-300 mb-1.5">Preço Fechamento Pix</label>
+              <input id="pixPrice" type="text" value="R$ 247,00" class="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm text-emerald-400 font-semibold focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-zinc-300 mb-1.5">Bônus de Fechamento</label>
+              <input id="closingBonus" type="text" value="7 dias de suporte direto no WhatsApp" class="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-emerald-500" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-zinc-800">
+            <div>
+              <label class="block text-xs font-medium text-zinc-300 mb-1.5">Chave Pix (Copia e Cola / CPF / E-mail)</label>
+              <input id="pixKey" type="text" placeholder="Digite sua chave Pix real aqui..." value="seuemail@pix.com.br" class="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-zinc-300 mb-1.5">Nome do Titular & Banco (Para conferência)</label>
+              <input id="pixOwner" type="text" value="João Victor Soares de Oliveira — Nubank" class="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-emerald-500" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-zinc-300 mb-1.5">Palavras-Gatilho de Fechamento (Separadas por vírgula)</label>
+            <input id="pixTriggers" type="text" value="quero fechar, manda o pix, pode mandar, como pago, bora começar, quero entrar, fechou, aceito" class="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-emerald-500" />
+            <p class="text-[11px] text-zinc-500 mt-1">Use exemplos de intenção de compra. O agente considera o contexto antes de enviar o Pix e avisa o número configurado quando a resposta inclui a chave.</p>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-zinc-300 mb-1.5">Seu WhatsApp Pessoal para Alerta de Venda Quente (DDI + DDD + Número)</label>
+            <input id="adminAlertNumber" type="text" value="5541998340497" class="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-sm text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: CÉREBRO & OBJEÇÕES -->
+      <section id="panel-objecoes" class="tab-panel hidden space-y-5">
+        <div class="p-6 rounded-xl bg-zinc-900/50 border border-zinc-800 space-y-5">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-semibold text-white">Matriz de Quebra de Objeções</h2>
+              <p class="text-xs text-zinc-400 mt-0.5">Ensine o agente a contornar travas sem parecer defensivo, sempre devolvendo com pergunta de fechamento.</p>
+            </div>
+            <button onclick="addObjection()" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-white flex items-center gap-1.5">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Nova Objeção
+            </button>
+          </div>
+
+          <div id="objectionsList" class="space-y-3"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: HUMANIZAÇÃO & BAILEYS -->
+      <section id="panel-comportamento" class="tab-panel hidden space-y-5">
+        <div class="p-6 rounded-xl bg-zinc-900/50 border border-zinc-800 space-y-5">
+          <div>
+            <h2 class="text-base font-semibold text-white">Engenharia Anti-Robô (Baileys)</h2>
+            <p class="text-xs text-zinc-400 mt-0.5">Ajuste os tempos de espera e comportamento humano do socket no WhatsApp.</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="p-4 rounded-lg bg-zinc-950 border border-zinc-800">
+              <div class="flex justify-between items-center mb-2">
+                <label class="text-xs font-medium text-zinc-300">Buffer de Mensagens Picadas (Debounce)</label>
+                <span id="debounceVal" class="text-xs font-semibold text-emerald-400">8 seg</span>
+              </div>
+              <input id="debounceSeconds" type="range" min="3" max="20" value="8" oninput="document.getElementById('debounceVal').innerText = this.value + ' seg'" class="w-full accent-emerald-500" />
+              <p class="text-[11px] text-zinc-500 mt-1">Espera o lead terminar de mandar várias mensagens seguidas antes de responder.</p>
+            </div>
+
+            <div class="p-4 rounded-lg bg-zinc-950 border border-zinc-800">
+              <div class="flex justify-between items-center mb-2">
+                <label class="text-xs font-medium text-zinc-300">Delay Entre Balões ("Digitando...")</label>
+                <span id="typingVal" class="text-xs font-semibold text-emerald-400">2.0 seg</span>
+              </div>
+              <input id="typingDelay" type="range" min="1" max="5" step="0.5" value="2" oninput="document.getElementById('typingVal').innerText = this.value + ' seg'" class="w-full accent-emerald-500" />
+              <p class="text-[11px] text-zinc-500 mt-1">Tempo simulando digitação a cada parágrafo quebrado da resposta.</p>
+            </div>
+          </div>
+
+          <div class="space-y-3 pt-2">
+            <label class="flex items-center justify-between p-3.5 rounded-lg bg-zinc-950 border border-zinc-800 cursor-pointer">
+              <div>
+                <span class="text-sm font-medium text-white block">Quebrar respostas em balões curtos</span>
+                <span class="text-xs text-zinc-500">Divide parágrafos em mensagens separadas no WhatsApp em vez de um textão único.</span>
+              </div>
+              <input id="splitBubbles" type="checkbox" checked class="w-4 h-4 accent-emerald-500" />
+            </label>
+
+            <label class="flex items-center justify-between p-3.5 rounded-lg bg-zinc-950 border border-zinc-800 cursor-pointer">
+              <div>
+                <span class="text-sm font-medium text-white block">Ouvir áudios do lead automaticamente</span>
+                <span class="text-xs text-zinc-500">Transcreve mensagens de voz com a API da OpenAI.</span>
+              </div>
+              <input id="transcribeAudio" type="checkbox" checked class="w-4 h-4 accent-emerald-500" />
+            </label>
+
+            <label class="flex items-center justify-between p-3.5 rounded-lg bg-zinc-950 border border-zinc-800 cursor-pointer">
+              <div>
+                <span class="text-sm font-medium text-white block">Pausa automática ao assumir manualmente</span>
+                <span class="text-xs text-zinc-500">Se você responder pelo seu celular, a IA silencia naquele chat por 2 horas.</span>
+              </div>
+              <input id="humanHandover" type="checkbox" checked class="w-4 h-4 accent-emerald-500" />
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: SIMULADOR DE VENDA -->
+      <section id="panel-simulador" class="tab-panel hidden">
+        <div class="rounded-xl bg-zinc-900/50 border border-zinc-800 overflow-hidden flex flex-col h-[560px]">
+          <div class="px-5 py-3.5 bg-zinc-950 border-b border-zinc-800 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-8 h-8 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold text-xs">JS</div>
+              <div>
+                <h3 class="text-sm font-semibold text-white" id="simHeaderName">João Soares (Modo Closer)</h3>
+                <p class="text-[11px] text-emerald-400" id="simTypingStatus">Salve as alterações antes de testar</p>
+              </div>
+            </div>
+            <button onclick="resetSimulator()" class="text-xs text-zinc-400 hover:text-white px-2.5 py-1 rounded bg-zinc-900 border border-zinc-800">Limpar Chat</button>
+          </div>
+
+          <div id="chatBox" class="flex-1 p-5 overflow-y-auto space-y-3 bg-[#0b141a]"></div>
+
+          <div class="px-4 py-2 bg-zinc-950 border-t border-zinc-800/80 flex gap-2 overflow-x-auto">
+            <button onclick="sendSimulatedMsg('opa, quero acompanhamento especial!')" class="shrink-0 text-[11px] px-2.5 py-1 rounded-full bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-800">1. Lead do Insta</button>
+            <button onclick="sendSimulatedMsg('não sei programar nada, consigo mesmo assim?')" class="shrink-0 text-[11px] px-2.5 py-1 rounded-full bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-800">2. Não sei programar</button>
+            <button onclick="sendSimulatedMsg('Qual é o preço?')" class="shrink-0 text-[11px] px-2.5 py-1 rounded-full bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-800">3. Preço</button>
+            <button onclick="sendSimulatedMsg('tá meio apertado pra mim agora')" class="shrink-0 text-[11px] px-2.5 py-1 rounded-full bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-800">4. Objeção Grana</button>
+            <button onclick="sendSimulatedMsg('fechou, pode mandar o pix!')" class="shrink-0 text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">5. Gatilho Pix</button>
+          </div>
+
+          <form onsubmit="handleSimSubmit(event)" class="p-3 bg-zinc-950 border-t border-zinc-800 flex gap-2">
+            <input id="simInput" type="text" placeholder="Digite como se fosse um lead no WhatsApp..." class="flex-1 px-3.5 py-2 rounded-lg bg-zinc-900 border border-zinc-800 text-sm text-white focus:outline-none focus:border-emerald-500" />
+            <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold text-sm transition">Enviar</button>
+          </form>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 px-4 py-2.5 rounded-lg bg-emerald-500 text-zinc-950 font-semibold text-xs shadow-lg transform translate-y-20 opacity-0 transition-all duration-300 z-50">
+    Configurações salvas!
+  </div>
+
+  <script>
+    lucide.createIcons();
+
+    let botActive = true;
+    let lastRenderedQR = null;
+    let objections = [];
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.remove('bg-zinc-900', 'text-white', 'border-zinc-800');
+        b.classList.add('text-zinc-400', 'border-transparent');
+      });
+
+      document.getElementById(`panel-${tabName}`).classList.remove('hidden');
+      const activeBtn = document.getElementById(`tab-${tabName}`);
+      activeBtn.classList.add('bg-zinc-900', 'text-white', 'border-zinc-800');
+      activeBtn.classList.remove('text-zinc-400', 'border-transparent');
+
+      if (tabName === 'simulador') {
+        document.getElementById('simHeaderName').innerText = `${document.getElementById('sellerName').value} (Modo Closer)`;
+      }
+    }
+
+    function renderObjections() {
+      const container = document.getElementById('objectionsList');
+      container.innerHTML = '';
+      objections.forEach((obj, index) => {
+        container.innerHTML += `
+          <div class="p-4 rounded-lg bg-zinc-950 border border-zinc-800 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <input type="text" value="${obj.trigger}" onchange="objections[${index}].trigger = this.value" class="flex-1 bg-transparent text-xs font-semibold text-emerald-400 focus:outline-none" placeholder="Objeção do cliente..." />
+              <button onclick="removeObjection(${index})" class="text-zinc-500 hover:text-red-400 text-xs">Remover</button>
+            </div>
+            <textarea rows="2" onchange="objections[${index}].response = this.value" class="w-full px-3 py-2 rounded bg-zinc-900 border border-zinc-800 text-xs text-zinc-200 focus:outline-none focus:border-emerald-500">${obj.response}</textarea>
+          </div>
+        `;
+      });
+    }
+
+    function addObjection() {
+      objections.push({ trigger: 'Nova objeção do lead', response: 'Resposta estratégica + pergunta de fechamento...' });
+      renderObjections();
+    }
+
+    function removeObjection(index) {
+      objections.splice(index, 1);
+      renderObjections();
+    }
+
+    function updateBotBadgeUI() {
+      const btn = document.getElementById('toggleBotBtn');
+      const dot = document.getElementById('statusDot');
+      const text = document.getElementById('statusText');
+
+      if (botActive) {
+        btn.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 transition';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+        text.innerText = 'Agente Ativo';
+      } else {
+        btn.className = 'flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border border-zinc-700 bg-zinc-800 text-zinc-400 transition';
+        dot.className = 'w-2 h-2 rounded-full bg-zinc-500';
+        text.innerText = 'Agente Pausado';
+      }
+    }
+
+    function toggleBotStatus() {
+      botActive = !botActive;
+      updateBotBadgeUI();
+      saveAllConfig();
+    }
+
+    function applyConfigToForm(cfg) {
+      botActive = cfg.botActive !== undefined ? cfg.botActive : true;
+      updateBotBadgeUI();
+
+      document.getElementById('sellerName').value = cfg.sellerName || '';
+      document.getElementById('businessName').value = cfg.businessName || '';
+      document.getElementById('location').value = cfg.location || '';
+      document.getElementById('businessHours').value = cfg.businessHours || '';
+      document.getElementById('toneOfVoice').value = cfg.toneOfVoice || '';
+      document.getElementById('productDetails').value = cfg.productDetails || '';
+      document.getElementById('anchorPrice').value = cfg.anchorPrice || '';
+      document.getElementById('pixPrice').value = cfg.pixPrice || '';
+      document.getElementById('closingBonus').value = cfg.closingBonus || '';
+      document.getElementById('pixKey').value = cfg.pixKey || '';
+      document.getElementById('pixOwner').value = cfg.pixOwner || '';
+      document.getElementById('pixTriggers').value = Array.isArray(cfg.pixTriggers) ? cfg.pixTriggers.join(', ') : (cfg.pixTriggers || '');
+      document.getElementById('adminAlertNumber').value = cfg.adminAlertNumber || '';
+
+      document.getElementById('debounceSeconds').value = cfg.debounceSeconds || 8;
+      document.getElementById('debounceVal').innerText = `${cfg.debounceSeconds || 8} seg`;
+
+      document.getElementById('typingDelay').value = cfg.typingDelay || 2;
+      document.getElementById('typingVal').innerText = `${cfg.typingDelay || 2} seg`;
+
+      document.getElementById('splitBubbles').checked = cfg.splitBubbles !== false;
+      document.getElementById('transcribeAudio').checked = cfg.transcribeAudio !== false;
+      document.getElementById('humanHandover').checked = cfg.humanHandover !== false;
+
+      objections = cfg.objections || [];
+      renderObjections();
+    }
+
+    function getFullConfig() {
+      return {
+        botActive,
+        sellerName: document.getElementById('sellerName').value,
+        businessName: document.getElementById('businessName').value,
+        location: document.getElementById('location').value,
+        businessHours: document.getElementById('businessHours').value,
+        toneOfVoice: document.getElementById('toneOfVoice').value,
+        productDetails: document.getElementById('productDetails').value,
+        anchorPrice: document.getElementById('anchorPrice').value,
+        pixPrice: document.getElementById('pixPrice').value,
+        closingBonus: document.getElementById('closingBonus').value,
+        pixKey: document.getElementById('pixKey').value,
+        pixOwner: document.getElementById('pixOwner').value,
+        pixTriggers: document.getElementById('pixTriggers').value.split(',').map(s => s.trim().toLowerCase()).filter(Boolean),
+        adminAlertNumber: document.getElementById('adminAlertNumber').value,
+        debounceSeconds: Number(document.getElementById('debounceSeconds').value),
+        typingDelay: Number(document.getElementById('typingDelay').value),
+        splitBubbles: document.getElementById('splitBubbles').checked,
+        transcribeAudio: document.getElementById('transcribeAudio').checked,
+        humanHandover: document.getElementById('humanHandover').checked,
+        objections
+      };
+    }
+
+    async function saveAllConfig() {
+      const cfg = getFullConfig();
+      localStorage.setItem('closer_ai_config', JSON.stringify(cfg));
+      try {
+        const res = await fetch('/api/config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(cfg)
+        });
+        if (res.ok) {
+          showToast('Salvo no servidor e aplicado no WhatsApp!');
+          return;
+        }
+      } catch (e) {}
+      showToast('Configurações salvas!');
+    }
+
+    function exportConfigJSON() {
+      const cfg = getFullConfig();
+      const blob = new Blob([JSON.stringify(cfg, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'config.json';
+      a.click();
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.innerText = msg;
+      t.classList.remove('translate-y-20', 'opacity-0');
+      setTimeout(() => t.classList.add('translate-y-20', 'opacity-0'), 2800);
+    }
+
+    // --- POLLING DE STATUS DO WHATSAPP & QR CODE ---
+    async function pollWhatsAppStatus() {
+      try {
+        const res = await fetch('/api/status');
+        if (!res.ok) return;
+        const data = await res.json();
+
+        const badge = document.getElementById('waBadge');
+        const qrContainer = document.getElementById('qrContainer');
+        const qrDiv = document.getElementById('qrcode');
+        const hint = document.getElementById('waHint');
+        const logoutBtn = document.getElementById('logoutBtn');
+
+        if (data.status === 'connected') {
+          badge.innerText = 'Conectado';
+          badge.className = 'text-[11px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-medium';
+          qrContainer.classList.add('hidden');
+          logoutBtn.classList.remove('hidden');
+          hint.innerText = 'WhatsApp ativo. Respondendo leads automaticamente.';
+          lastRenderedQR = null;
+        } else if (data.status === 'qr' && data.qr) {
+          badge.innerText = 'Aguardando QR';
+          badge.className = 'text-[11px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 font-medium';
+          qrContainer.classList.remove('hidden');
+          logoutBtn.classList.add('hidden');
+          hint.innerText = 'Abra o WhatsApp > Aparelhos conectados > Conectar.';
+
+          if (lastRenderedQR !== data.qr) {
+            lastRenderedQR = data.qr;
+            qrDiv.innerHTML = '';
+            new QRCode(qrDiv, { text: data.qr, width: 170, height: 170 });
+          }
+        } else {
+          badge.innerText = 'Desconectado';
+          badge.className = 'text-[11px] px-2 py-0.5 rounded bg-zinc-800 text-zinc-400';
+          qrContainer.classList.add('hidden');
+          logoutBtn.classList.add('hidden');
+          hint.innerText = 'Iniciando socket do Baileys...';
+        }
+      } catch (e) {}
+    }
+
+    async function logoutWhatsApp() {
+      await fetch('/api/logout', { method: 'POST' });
+      showToast('Número desconectado. Gerando novo QR...');
+    }
+
+    // --- SIMULADOR ---
+    function appendBubble(text, sender) {
+      const box = document.getElementById('chatBox');
+      const isUser = sender === 'user';
+      const wrapper = document.createElement('div');
+      wrapper.className = `flex ${isUser ? 'justify-end' : 'justify-start'}`;
+
+      const bubble = document.createElement('div');
+      bubble.className = isUser
+        ? 'max-w-[80%] px-3.5 py-2 rounded-lg rounded-tr-none bg-[#005c4b] text-white text-xs leading-relaxed shadow'
+        : 'max-w-[80%] px-3.5 py-2 rounded-lg rounded-tl-none bg-[#202c33] text-zinc-100 text-xs leading-relaxed shadow whitespace-pre-line';
+
+      bubble.innerText = text;
+      wrapper.appendChild(bubble);
+      box.appendChild(wrapper);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function handleSimSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('simInput');
+      const msg = input.value.trim();
+      if (!msg) return;
+      input.value = '';
+      sendSimulatedMsg(msg);
+    }
+
+    let simulationHistory = [];
+    let simulationBusy = false;
+
+    async function sendSimulatedMsg(msg) {
+      if (simulationBusy) return;
+      simulationBusy = true;
+      const history = simulationHistory;
+      const input = [...history, { role: 'user', content: msg }].slice(-19);
+      const status = document.getElementById('simTypingStatus');
+      appendBubble(msg, 'user');
+      status.innerText = 'Consultando a OpenAI…';
+
+      try {
+        const response = await fetch('/api/simulate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ input })
+        });
+        const data = await response.json();
+        if (history !== simulationHistory) return;
+        if (!response.ok) throw new Error(data.error);
+        history.push({ role: 'user', content: msg }, { role: 'assistant', content: data.reply });
+        if (history.length > 18) history.splice(0, history.length - 18);
+        const bubbles = data.splitBubbles ? data.reply.split(/\n\s*\n/) : [data.reply];
+        bubbles.filter(Boolean).forEach(reply => appendBubble(reply, 'bot'));
+        status.innerText = 'Testando a configuração salva';
+      } catch (error) {
+        if (history === simulationHistory) status.innerText = error.message;
+      } finally {
+        simulationBusy = false;
+      }
+    }
+
+    function resetSimulator() {
+      simulationHistory = [];
+      document.getElementById('chatBox').innerHTML = '';
+      document.getElementById('simTypingStatus').innerText = 'Pronto para testar';
+    }
+
+    // Inicialização sincronizada com o Backend
+    window.addEventListener('DOMContentLoaded', async () => {
+      try {
+        const res = await fetch('/api/config');
+        if (res.ok) {
+          const serverCfg = await res.json();
+          applyConfigToForm(serverCfg);
+        }
+      } catch (e) {
+        const saved = localStorage.getItem('closer_ai_config');
+        if (saved) applyConfigToForm(JSON.parse(saved));
+      }
+      pollWhatsAppStatus();
+      setInterval(pollWhatsAppStatus, 3000);
+    });
+  </script>
+</body>
+</html>
